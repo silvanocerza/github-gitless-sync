@@ -156,7 +156,14 @@ export function arrayBufferToBase64(buffer: ArrayBuffer): string {
 }
 
 export function base64ToArrayBuffer(base64: string): ArrayBuffer {
-  return Buffer.from(base64, "base64");
+  const buffer = Buffer.from(base64, "base64");
+  // `Buffer.from` may be backed by Node's 8KiB shared pool, so copying
+  // `buffer.buffer` would return a much larger ArrayBuffer than expected.
+  // Slice out exactly the relevant bytes, matching the real Obsidian API.
+  return buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength,
+  );
 }
 
 // Mock Event reference
