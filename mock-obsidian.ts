@@ -7,6 +7,21 @@ import {
 } from "fs";
 import * as path from "path";
 
+// Obsidian augments the Array prototype with helpers (see obsidian.d.ts):
+// first(), last(), contains(), remove(), shuffle(), unique(), findLastIndex().
+// Node does not provide these, so polyfill the ones the plugin relies on to
+// make the mock behave like the real Obsidian runtime.
+if (!(Array.prototype as any).contains) {
+  (Array.prototype as any).contains = function (target: unknown) {
+    return this.includes(target);
+  };
+}
+if (!(Array.prototype as any).last) {
+  (Array.prototype as any).last = function () {
+    return this[this.length - 1];
+  };
+}
+
 // Mock Obsidian's Vault class
 export class Vault {
   configDir: string;

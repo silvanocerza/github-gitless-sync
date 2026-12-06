@@ -576,6 +576,20 @@ export default class SyncManager {
         }),
     ]);
 
+    const hasRemoteChanges = actions.some(
+      (action) => action.type === "upload" || action.type === "delete_remote",
+    );
+    if (!hasRemoteChanges) {
+      // Only local changes were made (download / delete_local), so the remote
+      // repository didn't change. Committing here would just rewrite the
+      // manifest's lastSync timestamp and spam the history with empty commits.
+      // Still record that a sync happened, without pushing a commit.
+      this.metadataStore.data.lastSync = Date.now();
+      await this.metadataStore.save();
+      await this.logger.info("No remote changes to commit");
+      return;
+    }
+
     await this.commitSync(newTreeFiles, treeSha, conflictResolutions);
   }
 
