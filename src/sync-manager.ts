@@ -552,9 +552,18 @@ export default class SyncManager {
       ...actions
         .filter((action) => action.type === "download")
         .map(async (action: SyncAction) => {
+          const file = files[action.filePath];
+          if (!file) {
+            // The manifest and the tree are fetched independently and can disagree.
+            await this.logger.warn(
+              "Skipping download, file missing from remote tree",
+              action.filePath,
+            );
+            return;
+          }
           await this.downloadFile(
-            files[action.filePath],
-            remoteMetadata.files[action.filePath].lastModified,
+            file,
+            remoteMetadata.files[action.filePath]?.lastModified ?? Date.now(),
           );
         }),
       ...actions
