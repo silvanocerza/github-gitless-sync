@@ -76,10 +76,11 @@ export default class SyncManager {
     const { files, folders } = await this.vault.adapter.list(
       this.vault.getRoot().path,
     );
-    // There are files or folders in the vault dir
+    // The vault is empty when there are no files and no folders other than
+    // the config dir.
     return (
-      files.length === 0 ||
-      // We filter out the config dir since is always present so it's fine if we find it.
+      files.length === 0 &&
+      // We filter out the config dir since it's always present so it's fine if we find it.
       folders.filter((f) => f !== this.vault.configDir).length === 0
     );
   }
