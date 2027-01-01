@@ -255,3 +255,30 @@ test("overwriteRemote resolves conflicts by uploading the local file", async () 
     rmSync(vaultRoot, { recursive: true, force: true });
   }
 });
+test("sync skips a manifest download whose file is missing from the remote tree", async () => {
+  const { vaultRoot, syncManager } = makeSyncManager();
+  try {
+    // The manifest lists ghost.md but the tree does not contain it.
+    const manifestSha = "4".repeat(40);
+    const treeFiles = {
+      ".obsidian/github-sync-metadata.json": treeItem(
+        ".obsidian/github-sync-metadata.json",
+        manifestSha,
+      ),
+    };
+    const remoteMetadata = {
+      lastSync: 1000,
+      files: { "ghost.md": fileMeta("ghost.md", SHA_HELLO) },
+    };
+
+    stubClient(syncManager, treeFiles, remoteMetadata, manifestSha, {
+      [manifestSha]: JSON.stringify(remoteMetadata),
+    });
+
+    await assert.doesNotReject(() => syncManager.syncImpl());
+    assert.equal(syncManager.metadataStore.data.files["ghost.md"], undefined);
+  } finally {
+    sinon.restore();
+    rmSync(vaultRoot, { recursive: true, force: true });
+  }
+});
